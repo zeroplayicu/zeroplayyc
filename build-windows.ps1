@@ -52,6 +52,19 @@ New-Item -ItemType Directory -Force -Path "$Dist\host" | Out-Null
 
 Copy-Item "$Root\build-win\app\release\moonlight.exe" "$Dist\zeroplay-control.exe" -Force
 
+# AntiHooking 是本项目自己的 Qt 子项目（app.pro 里 LIBS += -lAntiHooking），
+# 编译产物 AntiHooking.dll 既不在 libs\windows 下，windeployqt 也不认，
+# 必须从构建输出里取，否则启动直接报「找不到 AntiHooking.dll」。
+Write-Host "== 复制 AntiHooking.dll" -ForegroundColor Cyan
+$hookDll = Get-ChildItem "$Root\build-win" -Recurse -Filter "AntiHooking.dll" -ErrorAction SilentlyContinue |
+           Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if ($hookDll) {
+    Copy-Item $hookDll.FullName $Dist -Force
+    Write-Host "   已复制 $($hookDll.FullName)" -ForegroundColor DarkGray
+} else {
+    Write-Error "未找到 AntiHooking.dll，发行包会启动失败（检查 AntiHooking 子项目是否编译成功）"
+}
+
 Write-Host "== 部署 Qt 运行时" -ForegroundColor Cyan
 & "$QtDir\bin\windeployqt.exe" --release --no-translations "$Dist\zeroplay-control.exe"
 if ($LASTEXITCODE -ne 0) { Write-Error "windeployqt 失败" }

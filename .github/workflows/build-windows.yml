@@ -50,6 +50,31 @@ jobs:
           Write-Host "Installer version: $ver"
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$ver" "installer\zeroplayyc.iss"
 
+      - name: Verify dist
+        shell: pwsh
+        run: |
+          # 缺任何一个都会导致启动报「找不到 xxx.dll」，这里直接卡住不让发版
+          $d = "dist\zeroplay-control"
+          $must = @(
+            "zeroplay-control.exe",
+            "AntiHooking.dll",
+            "SDL2.dll", "SDL2_ttf.dll", "SDL3.dll",
+            "avcodec-63.dll", "avformat-63.dll", "avutil-61.dll",
+            "swscale-10.dll", "opus.dll", "dav1d.dll",
+            "libssl-3-x64.dll", "libcrypto-3-x64.dll", "libplacebo-387.dll",
+            "discord-rpc.dll",
+            "Qt6Core.dll", "Qt6Quick.dll",
+            "host\sunshine.exe"
+          )
+          $missing = @()
+          foreach ($f in $must) {
+            if (-not (Test-Path (Join-Path $d $f))) { $missing += $f }
+          }
+          if ($missing.Count -gt 0) {
+            Write-Error ("发行目录缺失: " + ($missing -join ", "))
+          }
+          Write-Host "校验通过：$((Get-ChildItem $d -Filter *.dll).Count) 个 DLL 就位" -ForegroundColor Green
+
       - name: Package portable zip
         shell: pwsh
         run: Compress-Archive -Path "dist\zeroplay-control\*" -DestinationPath "out\zeroplayyc-win64.zip" -Force
