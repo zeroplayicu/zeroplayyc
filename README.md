@@ -36,6 +36,15 @@ Windows / Linux 桌面端，Qt 6 + QML 编写，基于 [moonlight-qt](https://gi
 - `ZeroHostView.qml` —— 本机被控页：开关、设备码、协助密码、运行日志
 - 其余界面沿用 Moonlight 原版（设置、串流、输入映射等）
 
+## 下载
+
+| 包 | 适用场景 |
+|---|---|
+| `zeroplayyc-setup-x.y.z.exe` | **安装版**：向导装到 `Program Files`，创建开始菜单与桌面快捷方式，可选放行防火墙，带卸载项 |
+| `zeroplayyc-win64.zip` | **便携版**：解压即用，不写注册表，适合放 U 盘或临时机器 |
+
+两者内容一致（都含 Qt 运行时与内置 Sunshine），区别只在安装方式。
+
 ## 构建
 
 ### Windows
@@ -48,9 +57,17 @@ $env:QTDIR = "C:\Qt\6.6.3\msvc2019_64"
 .\build-windows.ps1
 ```
 
-脚本会编译、跑 `windeployqt`、下载 Sunshine 便携包放进 `dist\zeroplay-control\host\`，产出可直接分发的目录。
+脚本会编译、跑 `windeployqt`、复制 SDL2 / ffmpeg / opus 等运行时 DLL、下载 Sunshine 便携包，产出 `dist\zeroplay-control\` 目录。
 
-也支持 GitHub Actions 云构建，见 `.github/workflows/build-windows.yml`，推 tag 或在 Actions 页面手动触发即可拿到 zip。
+需要安装包时再跑一次 Inno Setup：
+
+```powershell
+& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DMyAppVersion=1.0.1 installer\zeroplayyc.iss
+```
+
+产物在 `out\zeroplayyc-setup-1.0.1.exe`。
+
+也支持 GitHub Actions 云构建，见 `.github/workflows/build-windows.yml`，推 tag 或在 Actions 页面手动触发，会同时产出 zip 与安装包。
 
 ### Linux
 

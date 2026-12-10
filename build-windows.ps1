@@ -56,6 +56,22 @@ Write-Host "== 部署 Qt 运行时" -ForegroundColor Cyan
 & "$QtDir\bin\windeployqt.exe" --release --no-translations "$Dist\zeroplay-control.exe"
 if ($LASTEXITCODE -ne 0) { Write-Error "windeployqt 失败" }
 
+# ---------------------------------------------------------------- 第三方运行时
+# windeployqt 只管 Qt 自己。SDL2 / SDL2_ttf / ffmpeg / opus / OpenSSL / libplacebo
+# 这些是链接进来的导入库，运行时必须有对应 DLL，否则启动会报"找不到 SDL2.dll"。
+
+$DepsLib = "$Root\libs\windows\lib\x64"
+if (Test-Path $DepsLib) {
+    Write-Host "== 复制第三方运行时 DLL" -ForegroundColor Cyan
+    $dlls = Get-ChildItem "$DepsLib\*.dll"
+    foreach ($d in $dlls) {
+        Copy-Item $d.FullName $Dist -Force
+    }
+    Write-Host "   已复制 $($dlls.Count) 个 DLL" -ForegroundColor DarkGray
+} else {
+    Write-Warning "未找到 $DepsLib，SDL2/ffmpeg 运行时可能缺失（先跑 setup-deps.ps1）"
+}
+
 # ---------------------------------------------------------------- 内置 Sunshine
 
 $SunExe = "$Dist\host\sunshine.exe"
