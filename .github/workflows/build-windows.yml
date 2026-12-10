@@ -63,7 +63,10 @@ jobs:
             "swscale-10.dll", "opus.dll", "dav1d.dll",
             "libssl-3-x64.dll", "libcrypto-3-x64.dll", "libplacebo-387.dll",
             "discord-rpc.dll",
+            "vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll",
+            "platforms\qwindows.dll",
             "Qt6Core.dll", "Qt6Quick.dll",
+            "qml\QtQuick\qmldir", "qml\QtQuick\Controls\qmldir",
             "host\sunshine.exe"
           )
           $missing = @()

@@ -66,8 +66,25 @@ if ($hookDll) {
 }
 
 Write-Host "== 部署 Qt 运行时" -ForegroundColor Cyan
-& "$QtDir\bin\windeployqt.exe" --release --no-translations "$Dist\zeroplay-control.exe"
+# --qmldir 必须给：QML 源文件虽然打进了 qrc，但 QtQuick / QtQuick.Controls 这些
+# QML 模块的 C++ 插件在 Qt 安装目录的 qml\ 下，windeployqt 只有扫过 --qmldir
+# 才知道要部署哪些模块。不给的话 qml\ 目录整个不会出现，启动后 QML 引擎
+# 报 module "QtQuick" is not installed，界面出不来。
+& "$QtDir\bin\windeployqt.exe" --release --no-translations --qmldir "$Root\app" "$Dist\zeroplay-control.exe"
 if ($LASTEXITCODE -ne 0) { Write-Error "windeployqt 失败" }
+
+# MSVC 运行时：windeployqt 的 --compiler-runtime 在构建机上检测到 VC++ 已安装
+# 就跳过复制，导致目标机没装 VC++ 2015-2022 时直接加载失败。这里无条件从
+# Qt 的 bin 目录补齐（release 版，全是非 *d.dll）。
+$crtDlls = Get-ChildItem "$QtDir\bin\*.dll" -ErrorAction SilentlyContinue | Where-Object {
+    $_.Name -match '^(vcruntime|msvcp|concrt)\d'
+}
+if ($crtDlls) {
+    foreach ($f in $crtDlls) { Copy-Item $f.FullName $Dist -Force }
+    Write-Host "   已复制 $($crtDlls.Count) 个 MSVC 运行时：$($crtDlls.Name -join ', ')" -ForegroundColor DarkGray
+} else {
+    Write-Warning "没在 $QtDir\bin 找到 VC 运行时 DLL，目标机需自行安装 vc_redist.x64.exe"
+}
 
 # ---------------------------------------------------------------- 第三方运行时
 # windeployqt 只管 Qt 自己。SDL2 / SDL2_ttf / ffmpeg / opus / OpenSSL / libplacebo
