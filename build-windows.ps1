@@ -74,16 +74,33 @@ Write-Host "== 部署 Qt 运行时" -ForegroundColor Cyan
 if ($LASTEXITCODE -ne 0) { Write-Error "windeployqt 失败" }
 
 # MSVC 运行时：windeployqt 的 --compiler-runtime 在构建机上检测到 VC++ 已安装
-# 就跳过复制，导致目标机没装 VC++ 2015-2022 时直接加载失败。这里无条件从
-# Qt 的 bin 目录补齐（release 版，全是非 *d.dll）。
-$crtDlls = Get-ChildItem "$QtDir\bin\*.dll" -ErrorAction SilentlyContinue | Where-Object {
-    $_.Name -match '^(vcruntime|msvcp|concrt)\d'
+# 就跳过复制，而 Qt 官方安装包的 bin 里也不带 vcruntime140.dll（它属于 VS 的
+# redist 目录），所以目标机没装 VC++ 2015-2022 时加载器直接失败。
+# 按 优先级 Qt\bin → VS 的 VCToolsRedistDir → System32 兜底 逐个找。
+Write-Host "== 复制 MSVC 运行时" -ForegroundColor Cyan
+$crtNames = @("vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll")
+$crtDirs = @()
+$crtDirs += "$QtDir\bin"
+if ($env:VCToolsRedistDir) {
+    $crtDirs += (Get-ChildItem (Join-Path $env:VCToolsRedistDir "x64") -Directory -Filter "Microsoft.VC*.CRT" -ErrorAction SilentlyContinue |
+                 ForEach-Object { $_.FullName })
 }
-if ($crtDlls) {
-    foreach ($f in $crtDlls) { Copy-Item $f.FullName $Dist -Force }
-    Write-Host "   已复制 $($crtDlls.Count) 个 MSVC 运行时：$($crtDlls.Name -join ', ')" -ForegroundColor DarkGray
-} else {
-    Write-Warning "没在 $QtDir\bin 找到 VC 运行时 DLL，目标机需自行安装 vc_redist.x64.exe"
+$crtDirs += (Get-ChildItem "C:\Program Files*\Microsoft Visual Studio\*\VC\Redist\MSVC\*\x64" -Directory -Filter "Microsoft.VC*.CRT" -ErrorAction SilentlyContinue |
+             ForEach-Object { $_.FullName })
+$crtDirs += "C:\Windows\System32"
+
+foreach ($n in $crtNames) {
+    $hit = $null
+    foreach ($d in $crtDirs) {
+        $p = Join-Path $d $n
+        if (Test-Path $p) { $hit = $p; break }
+    }
+    if ($hit) {
+        Copy-Item $hit $Dist -Force
+        Write-Host "   $n  <- $hit" -ForegroundColor DarkGray
+    } else {
+        Write-Error "找不到 $n，目标机缺 VC++ 运行库会启动失败"
+    }
 }
 
 # ---------------------------------------------------------------- 第三方运行时
