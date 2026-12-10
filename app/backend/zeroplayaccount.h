@@ -47,6 +47,8 @@ public:
     void setServerUrl(const QString& url);
 
     Q_INVOKABLE void login(const QString& user, const QString& pass);
+    // 注册即自动登录（服务端 /api/register 直接返回 token）
+    Q_INVOKABLE void registerAccount(const QString& user, const QString& pass);
     Q_INVOKABLE void logout();
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void clearError();

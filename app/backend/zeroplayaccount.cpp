@@ -200,6 +200,36 @@ void ZeroplayAccount::login(const QString& user, const QString& pass)
         setBusy(false);
         if (!ok) {
             setStatus(tr("登录失败"));
+            if (m_ErrorText.contains(QStringLiteral("用户名或密码错误"))) {
+                setError(tr("用户名或密码错误。如果没有账号，点下方「立即注册」创建一个。"));
+            }
+            emit loginFailed(m_ErrorText);
+            return;
+        }
+        applyLogin(obj);
+        applyDevices(obj);
+        emit loginSucceeded();
+        refresh();
+    });
+}
+
+void ZeroplayAccount::registerAccount(const QString& user, const QString& pass)
+{
+    if (m_Busy) {
+        return;
+    }
+    setBusy(true);
+    setError(QString());
+    setStatus(tr("正在创建账号…"));
+
+    QJsonObject body;
+    body.insert("username", user.trimmed());
+    body.insert("password", pass);
+
+    postJson(QStringLiteral("/api/register"), body, [this](bool ok, const QJsonObject& obj) {
+        setBusy(false);
+        if (!ok) {
+            setStatus(tr("注册失败"));
             emit loginFailed(m_ErrorText);
             return;
         }

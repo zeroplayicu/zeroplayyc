@@ -257,6 +257,7 @@ Item {
     // ===== 未登录：登录卡片 =====
     Item {
         id: loginPane
+        property bool registerMode: false
         Component.onCompleted: userField.forceActiveFocus()
         anchors.top: topBar.bottom
         anchors.bottom: parent.bottom
@@ -282,7 +283,7 @@ Item {
                 spacing: 14
 
                 Text {
-                    text: qsTr("登录 zeroplay 账号")
+                    text: loginPane.registerMode ? qsTr("创建 zeroplay 账号") : qsTr("登录 zeroplay 账号")
                     color: home.textMain
                     font.pixelSize: 20
                     font.bold: true
@@ -290,7 +291,9 @@ Item {
                 }
 
                 Text {
-                    text: qsTr("登录后即可看到你账号下的全部设备")
+                    text: loginPane.registerMode
+                          ? qsTr("用户名 3-20 位字母或数字，密码至少 6 位")
+                          : qsTr("登录后即可看到你账号下的全部设备")
                     color: home.textSub
                     font.pixelSize: 12
                     Layout.alignment: Qt.AlignHCenter
@@ -351,7 +354,7 @@ Item {
                     Layout.topMargin: 6
                     height: 42
                     enabled: !Account.busy && userField.text.length > 0 && passField.text.length > 0
-                    onClicked: doLogin()
+                    onClicked: loginPane.registerMode ? doRegister() : doLogin()
 
                     background: Rectangle {
                         radius: 8
@@ -359,12 +362,32 @@ Item {
                     }
 
                     contentItem: Text {
-                        text: Account.busy ? qsTr("登录中…") : qsTr("登 录")
+                        text: Account.busy
+                              ? (loginPane.registerMode ? qsTr("创建中…") : qsTr("登录中…"))
+                              : (loginPane.registerMode ? qsTr("注 册") : qsTr("登 录"))
                         color: "white"
                         font.pixelSize: 14
                         font.bold: true
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
+                    }
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    text: loginPane.registerMode ? qsTr("已有账号？去登录") : qsTr("还没有账号？立即注册")
+                    color: home.accent
+                    font.pixelSize: 12
+                    font.underline: true
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            Account.clearError()
+                            loginPane.registerMode = !loginPane.registerMode
+                        }
                     }
                 }
 
@@ -382,6 +405,11 @@ Item {
         function doLogin() {
             Account.serverUrl = serverField.text
             Account.login(userField.text, passField.text)
+        }
+
+        function doRegister() {
+            Account.serverUrl = serverField.text
+            Account.registerAccount(userField.text, passField.text)
         }
 
         Keys.onReturnPressed: doLogin()
